@@ -73,12 +73,53 @@ public final class BbmodelLoader {
     public static ModelData load(String name, byte[] data, boolean geometry, @Nullable Function<String, byte[]> resolver) throws GltfException {
         try {
             JsonObject root = JsonParser.parseString(new String(data, StandardCharsets.UTF_8)).getAsJsonObject();
-            return new Builder(name, root, geometry, resolver).build();
+            return new Builder(name, root, geometry, resolver, null).build();
         } catch (GltfException e) {
             throw e;
         } catch (RuntimeException e) {
             throw new GltfException("Malformed Blockbench model '" + name + "': " + e, e);
         }
+    }
+
+    /**
+     * Load an already parsed project, optionally adding clips that another format describes for its bones (used by
+     * {@link GeoModelLoader}, which converts GeckoLib/Bedrock geometry into a project and bakes its own animations).
+     *
+     * @param root  the project in Blockbench's {@code .bbmodel} layout
+     * @param extra builds additional clips once the skeleton exists, or null
+     */
+    static ModelData load(String name, JsonObject root, boolean geometry, @Nullable Function<String, byte[]> resolver,
+                          @Nullable ClipSource extra) throws GltfException {
+        try {
+            return new Builder(name, root, geometry, resolver, extra).build();
+        } catch (GltfException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw new GltfException("Malformed model '" + name + "': " + e, e);
+        }
+    }
+
+    /**
+     * Bones of a loaded project, in Blockbench's internal space: pixels, degrees, X pointing the way Blockbench shows
+     * it (Bedrock files mirror X, see {@link GeoModelLoader}).
+     */
+    interface Nodes {
+        /** Node index of the group or locator with this uuid, or -1. */
+        int index(String uuid);
+
+        /** Absolute pivot of a node, in pixels. */
+        float[] origin(int node);
+
+        /** Absolute pivot of the node's parent bone ({@code 0,0,0} under the model root), in pixels. */
+        float[] parentOrigin(int node);
+
+        /** Rest rotation of a node: Euler angles in degrees, applied in ZYX order. */
+        float[] rotation(int node);
+    }
+
+    /** Adds clips for a project's bones after its skeleton is built. */
+    interface ClipSource {
+        void build(Nodes nodes, Skeleton skeleton, List<Clip> clips, Map<String, Boolean> loops) throws GltfException;
     }
 
     // ------------------------------------------------------------------ JSON helpers
@@ -140,11 +181,12 @@ public final class BbmodelLoader {
     private record CubeRef(JsonObject cube, int node) {
     }
 
-    private static final class Builder {
+    private static final class Builder implements Nodes {
         private final String name;
         private final JsonObject root;
         private final boolean geometry;
         private final @Nullable Function<String, byte[]> resolver;
+        private final @Nullable ClipSource extra;
         private final String format;
         private final List<Node> nodes = new ArrayList<>();
         private final Map<String, Integer> nodeByUuid = new HashMap<>();
@@ -153,11 +195,12 @@ public final class BbmodelLoader {
         private final Map<String, JsonObject> elementsByUuid = new HashMap<>();
         private Skeleton skeleton;
 
-        Builder(String name, JsonObject root, boolean geometry, @Nullable Function<String, byte[]> resolver) {
+        Builder(String name, JsonObject root, boolean geometry, @Nullable Function<String, byte[]> resolver, @Nullable ClipSource extra) {
             this.name = name;
             this.root = root;
             this.geometry = geometry;
             this.resolver = resolver;
+            this.extra = extra;
             JsonObject meta = root.getAsJsonObject("meta");
             this.format = meta != null ? str(meta, "model_format", "free") : "free";
         }
@@ -180,6 +223,7 @@ public final class BbmodelLoader {
             List<Clip> clips = new ArrayList<>();
             Map<String, Boolean> loops = new LinkedHashMap<>();
             buildClips(clips, loops);
+            if (extra != null) extra.build(this, skeleton, clips, loops);
 
             List<MeshData> meshes = new ArrayList<>();
             List<MaterialData> materials = new ArrayList<>();
@@ -545,9 +589,25 @@ public final class BbmodelLoader {
             }
         }
 
-        private float[] parentOrigin(int node) {
+        @Override
+        public float[] parentOrigin(int node) {
             int p = nodes.get(node).parent;
             return p > 0 ? nodes.get(p).origin : new float[3];
+        }
+
+        @Override
+        public int index(String uuid) {
+            return nodeByUuid.getOrDefault(uuid, -1);
+        }
+
+        @Override
+        public float[] origin(int node) {
+            return nodes.get(node).origin;
+        }
+
+        @Override
+        public float[] rotation(int node) {
+            return nodes.get(node).rotation;
         }
     }
 }
