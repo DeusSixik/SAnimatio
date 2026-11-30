@@ -2,6 +2,28 @@
 
 A glTF & Blockbench animation engine for **Minecraft 26.3 (Fabric)** on **Java 25** supporting skinned `.glb`/`.gltf`, `.bbmodel` and GeckoLib (`.geo.json` + `.animation.json`) models, sequenced and parallel animations, cross-fades, 1D/2D blend spaces, inverse kinematics (Two-Bone & FABRIK), events, bone attachments, material overrides, and multi-backend rendering across **OpenGL**, **Vulkan**, and **Iris shaderpacks**.
 
+## Adding Animatio to your mod (JitPack)
+
+Builds are served by [JitPack](https://jitpack.io/#DeusSixik/SAnimatio) from any tag, release, or commit of this
+repository:
+
+```groovy
+repositories {
+    maven { url = 'https://jitpack.io' }
+}
+
+dependencies {
+    // the mod; its jar already contains animatio-core
+    implementation 'com.github.DeusSixik.SAnimatio:animatio-fabric:<tag or commit>'
+    // the engine API (ModelData, animation model) to compile against
+    implementation 'com.github.DeusSixik.SAnimatio:animatio-core:<tag or commit>'
+}
+```
+
+Use a tag such as `v2.0.0` for a release, or `<branch>-SNAPSHOT` for a branch's latest commit. JitPack builds the
+first request for a version on demand, which takes a few minutes. Add the Animatio mod jar to the game's mods
+folder, or have players install it; it is not bundled into your mod.
+
 ## Quick start
 
 1. Put the model at `assets/<modid>/animatio/models/<name>.glb` (Blender: *File → Export → glTF 2.0*, format *glTF Binary*),

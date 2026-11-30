@@ -1,0 +1,11 @@
+# JitPack build: Gradle has to run on JDK 25 (Fabric Loom requires it), which JitPack's images do not ship,
+# so fetch the latest Temurin 25 and build with it.
+jdk:
+  - openjdk21
+install:
+  - >-
+    curl -fsSL -o /tmp/jdk25.tar.gz "https://api.adoptium.net/v3/binary/latest/25/ga/linux/x64/jdk/hotspot/normal/eclipse"
+    && mkdir -p /tmp/jdk25 && tar -xzf /tmp/jdk25.tar.gz -C /tmp/jdk25 --strip-components=1
+    && export JAVA_HOME=/tmp/jdk25 && export PATH="$JAVA_HOME/bin:$PATH"
+    && java -version
+    && ./gradlew --no-daemon -Porg.gradle.java.installations.paths=/tmp/jdk25 :core:publishToMavenLocal :fabric:publishToMavenLocal -x test
