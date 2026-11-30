@@ -186,6 +186,28 @@ class GeoModelLoaderTest {
         assertEquals("crank", model.material(0).name());
     }
 
+    @Test
+    void mcmetaNextToATextureAnimatesIt() throws Exception {
+        Map<String, byte[]> files = Map.of(
+                "crank.png", new byte[]{1},
+                "crank.png.mcmeta", "{\"animation\":{\"frametime\":3}}".getBytes(StandardCharsets.UTF_8),
+                "crank_glowmask.png", new byte[]{2},
+                "crank_glowmask.png.mcmeta", "{\"animation\":{\"interpolate\":true}}".getBytes(StandardCharsets.UTF_8));
+        ModelData model = GeoModelLoader.load("crank", "geo/crank.geo.json", CRANK_GEO.getBytes(StandardCharsets.UTF_8), true, files::get);
+        assertNotNull(model.images().get(0).animation());
+        assertEquals(3, model.images().get(0).animation().defaultFrameTime());
+        assertTrue(model.images().get(1).animation().interpolate());
+    }
+
+    @Test
+    void textureWithoutOrWithBrokenMcmetaIsStill() throws Exception {
+        Map<String, byte[]> files = Map.of("crank.png", new byte[]{1}, "crank_glowmask.png", new byte[]{2},
+                "crank_glowmask.png.mcmeta", "{not json".getBytes(StandardCharsets.UTF_8));
+        ModelData model = GeoModelLoader.load("crank", "geo/crank.geo.json", CRANK_GEO.getBytes(StandardCharsets.UTF_8), true, files::get);
+        assertEquals(null, model.images().get(0).animation());
+        assertEquals(null, model.images().get(1).animation());
+    }
+
     // ------------------------------------------------------------------ animations
 
     @Test

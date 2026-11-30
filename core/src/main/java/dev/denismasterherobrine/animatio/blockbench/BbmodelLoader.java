@@ -160,6 +160,24 @@ public final class BbmodelLoader {
         return out.rotationZYX((float) Math.toRadians(z), (float) Math.toRadians(y), (float) Math.toRadians(x));
     }
 
+    /**
+     * The frame animation of a texture file, from {@code <file>.png.mcmeta} next to it (Minecraft's format), or null.
+     * A malformed file is logged and ignored.
+     */
+    static dev.denismasterherobrine.animatio.gltf.@Nullable TextureAnimation animation(String model, String texture,
+                                                                                    @Nullable Function<String, byte[]> resolver) {
+        if (resolver == null) return null;
+        String file = texture.endsWith(".png") ? texture : texture + ".png";
+        byte[] mcmeta = resolver.apply(file + ".mcmeta");
+        if (mcmeta == null) return null;
+        try {
+            return dev.denismasterherobrine.animatio.gltf.TextureAnimation.parse(mcmeta);
+        } catch (IllegalArgumentException e) {
+            LOGGER.warn("Model '{}': {} of texture '{}' is ignored", model, e.getMessage(), file);
+            return null;
+        }
+    }
+
     // ------------------------------------------------------------------ builder
 
     private static final class Node {
@@ -349,7 +367,7 @@ public final class BbmodelLoader {
                 int image = -1;
                 if (png != null) {
                     image = images.size();
-                    images.add(new ImageData(texName, "image/png", png));
+                    images.add(new ImageData(texName, "image/png", png, animation(name, texName, resolver)));
                 }
                 String material = texName.endsWith(".png") ? texName.substring(0, texName.length() - 4) : texName;
                 boolean doubleSided = !"front".equals(str(tex, "render_sides", "auto"));

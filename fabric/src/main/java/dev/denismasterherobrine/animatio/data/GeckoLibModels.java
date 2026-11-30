@@ -103,8 +103,8 @@ public final class GeckoLibModels {
             textureName = file;
             String base = file.endsWith(".png") ? file.substring(0, file.length() - 4) : file;
             String glow = base + GeoModelLoader.GLOWMASK_SUFFIX + ".png";
-            Identifier glowId = ModelPaths.relative(texture, glow);
-            resolver = name -> name.equals(file) ? reader.apply(texture) : name.equals(glow) ? reader.apply(glowId) : null;
+            // the texture, its glowmask, and their animation metadata (.png.mcmeta) next to them
+            resolver = name -> name.startsWith(file) || name.startsWith(glow) ? reader.apply(ModelPaths.relative(texture, name)) : null;
         }
         return GeoModelLoader.load(id, geo, animations, textureName, geometry, resolver);
     }

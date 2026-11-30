@@ -387,7 +387,8 @@ public final class GeoModelLoader {
         if (png == null || model.materials().isEmpty()) return model;
         List<ImageData> images = new ArrayList<>(model.images());
         int glow = images.size();
-        images.add(new ImageData(base + GLOWMASK_SUFFIX, "image/png", png));
+        images.add(new ImageData(base + GLOWMASK_SUFFIX, "image/png", png,
+                BbmodelLoader.animation(model.name(), base + GLOWMASK_SUFFIX + ".png", resolver)));
         List<MaterialData> materials = new ArrayList<>(model.materials().size());
         for (MaterialData m : model.materials()) {
             materials.add(new MaterialData(m.name(), m.baseColorImage(), m.baseColorFactor(), glow, new float[]{1, 1, 1},

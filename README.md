@@ -196,8 +196,10 @@ model, on both sides, with an optional `<name>.anim.json`:
   `math.*`) and baked at 60 samples per second. A clip whose loop mode is *loop* loops by default.
 * Units are pixels (16 per block). Minecraft-style models face north (-Z) in Blockbench, so the model is turned to
   face forward in game; block-format projects keep their 0..16 placement instead.
-* Not loaded: mesh elements (export the project as glTF for those), animated textures, and sound, particle and
-  timeline keyframes (add events in the definition file instead).
+* Animated textures: see [Animated textures](#animated-textures-mcmeta).
+* Not loaded: mesh elements (export the project as glTF for those), Blockbench's own texture animation settings
+  (frame time and order stored in the project; use a `.png.mcmeta` instead), and sound, particle and timeline
+  keyframes (add events in the definition file instead).
 
 ## GeckoLib models
 
@@ -234,7 +236,25 @@ GeckoLib models. A `<name>.anim.json` definition works next to either form.
 * `sound_effects`, `particle_effects` (at the effect's locator) and `timeline` keys become `animatio:sound`,
   `animatio:particle` and `animatio:custom` events (id `animatio:geckolib_instruction`, the instruction as data).
 * Not supported: GeckoLib's Java API (controllers, `GeoModel`, renderers; use Animatio's API), Molang queries other
-  than `query.anim_time` / `query.life_time` (others are 0), `poly_mesh`, and animated (`.mcmeta`) textures.
+  than `query.anim_time` / `query.life_time` (others are 0), and `poly_mesh`. Animated textures work, see below.
+
+## Animated textures (`.mcmeta`)
+
+A `.bbmodel` or GeckoLib texture with a `<texture>.png.mcmeta` next to it plays like a vanilla animated block
+texture: the PNG is a sheet of frames and the `animation` section says how to play them.
+
+```json
+{ "animation": { "frametime": 2, "interpolate": true, "frames": [0, 1, { "index": 2, "time": 10 }] } }
+```
+
+* Same rules as vanilla: frames are `width`×`height` (one missing: the image's width or height; both missing: a
+  square of the shorter side), numbered row by row; `frametime` defaults to 1 tick; `frames` takes indices or
+  `{index, time}` and defaults to every frame in order; `interpolate` blends each frame into the next.
+* The model's UVs address one frame, so set the project's texture size (or the geo's `texture_width`/`texture_height`)
+  to the frame size, not the sheet size.
+* Works for the glowmask too, which animates on its own timeline. The texture advances every client tick and all
+  instances of a model show the same frame. It works with every render path and with shader packs.
+* A sheet whose size does not fit its metadata is logged and shown whole. glTF images do not read `.mcmeta` files.
 
 ## Entity overrides (resource packs)
 

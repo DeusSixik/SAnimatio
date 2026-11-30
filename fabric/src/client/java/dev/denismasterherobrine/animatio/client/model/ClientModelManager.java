@@ -13,6 +13,7 @@ import dev.denismasterherobrine.animatio.data.ModelPaths;
 import dev.denismasterherobrine.animatio.gltf.MaterialData;
 import dev.denismasterherobrine.animatio.gltf.MeshData;
 import dev.denismasterherobrine.animatio.gltf.ModelData;
+import dev.denismasterherobrine.animatio.gltf.TextureAnimation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
@@ -198,6 +199,21 @@ public final class ClientModelManager extends SimplePreparableReloadListener<Cli
         whiteRegistered = true;
     }
 
+    /** A still texture, or one animated by the image's {@code .png.mcmeta}; a sheet that does not fit its metadata shows whole. */
+    private static DynamicTexture texture(Identifier model, Identifier rl, NativeImage img, @Nullable TextureAnimation animation) {
+        if (animation != null) {
+            try {
+                TextureAnimation.Timeline timeline = animation.timeline(img.getWidth(), img.getHeight());
+                if (timeline.animated() || timeline.frameWidth() != img.getWidth() || timeline.frameHeight() != img.getHeight()) {
+                    return new AnimatedModelTexture(() -> rl.toString(), img, timeline);
+                }
+            } catch (IllegalArgumentException e) {
+                LOGGER.warn("Model {}: ignoring texture animation: {}", model, e.getMessage());
+            }
+        }
+        return new DynamicTexture(() -> rl.toString(), img);
+    }
+
     private GltfModel build(Loaded l, TextureManager textures) {
         Identifier id = l.id();
         ModelData data = l.data();
@@ -209,8 +225,7 @@ public final class ClientModelManager extends SimplePreparableReloadListener<Cli
             NativeImage img = l.images().get(i);
             if (img == null) continue;
             Identifier rl = Identifier.fromNamespaceAndPath("animatio", "models/" + id.getNamespace() + "/" + id.getPath() + "/image_" + i);
-            DynamicTexture tex = new DynamicTexture(() -> rl.toString(), img);
-            textures.register(rl, tex);
+            textures.register(rl, texture(id, rl, img, data.images().get(i).animation()));
             imageTextures[i] = rl;
             owned.add(rl);
         }

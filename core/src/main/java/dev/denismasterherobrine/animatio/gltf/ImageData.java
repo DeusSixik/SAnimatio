@@ -1,10 +1,17 @@
 package dev.denismasterherobrine.animatio.gltf;
 
 /**
- * An encoded image embedded in or referenced by a glTF file: PNG or JPEG, or KTX2 ({@code KHR_texture_basisu}).
+ * An encoded image embedded in or referenced by a model file: PNG or JPEG, or KTX2 ({@code KHR_texture_basisu}).
+ *
+ * @param animation frame animation from the image's {@code .png.mcmeta}, or null for a still image
  */
-public record ImageData(String name, String mimeType, byte[] data) {
+public record ImageData(String name, String mimeType, byte[] data, @org.jetbrains.annotations.Nullable TextureAnimation animation) {
     public static final String KTX2 = "image/ktx2";
+
+    /** A still image. */
+    public ImageData(String name, String mimeType, byte[] data) {
+        this(name, mimeType, data, null);
+    }
 
     public boolean isKtx2() {
         return KTX2.equals(mimeType) || data.length >= 12 && (data[0] & 0xFF) == 0xAB && data[1] == 'K' && data[2] == 'T'
