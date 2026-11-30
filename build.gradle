@@ -1,9 +1,34 @@
+// JitPack (https://jitpack.io) builds with JITPACK=true and passes the coordinates it serves under in GROUP and VERSION.
+def jitpack = System.getenv('JITPACK') == 'true'
+
 subprojects {
-    group = project.mod_group_id
-    version = project.mod_version
+    group = jitpack && System.getenv('GROUP') ? System.getenv('GROUP') : project.mod_group_id
+    version = jitpack && System.getenv('VERSION') ? System.getenv('VERSION') : project.mod_version
 
     repositories {
         mavenLocal()
         mavenCentral()
+    }
+
+    plugins.withId('maven-publish') {
+        publishing {
+            publications {
+                maven(MavenPublication) {
+                    artifactId = "${project.mod_id}-${project.name}" // animatio-core, animatio-fabric
+                    from components.java
+                    pom {
+                        name = "${project.mod_name} (${project.name})"
+                        description = project.mod_description
+                        url = 'https://github.com/DeusSixik/SAnimatio'
+                        licenses {
+                            license {
+                                name = 'GNU General Public License v3.0'
+                                url = 'https://www.gnu.org/licenses/gpl-3.0.html'
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }

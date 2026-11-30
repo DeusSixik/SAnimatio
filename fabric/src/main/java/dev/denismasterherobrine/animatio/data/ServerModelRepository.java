@@ -71,11 +71,18 @@ public final class ServerModelRepository {
                 data = read(file);
             }
             if (data == null) {
+                file = ModelPaths.geo(id);
+                data = read(file);
+            }
+            if (data == null) {
+                file = ModelPaths.geckolib(id);
+                data = read(file);
+            }
+            if (data == null) {
                 LOGGER.warn("Model {} was not found in any mod file ({}); server-side animation timing is unavailable", id, glb);
                 return Optional.empty();
             }
-            Identifier base = file;
-            ModelData model = ModelPaths.load(id.toString(), file.getPath(), data, false, uri -> read(ModelPaths.relative(base, uri)));
+            ModelData model = ModelPaths.load(id.toString(), file, data, false, ServerModelRepository::read);
             ModelDefinition def = null;
             byte[] json = read(ModelPaths.definition(id));
             if (json != null) {

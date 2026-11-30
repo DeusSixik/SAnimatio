@@ -4,13 +4,16 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.serialization.JsonOps;
 import dev.denismasterherobrine.animatio.anim.model.AnimationSet;
+import dev.denismasterherobrine.animatio.blockbench.GeoModelLoader;
 import dev.denismasterherobrine.animatio.data.AnimationSetFactory;
+import dev.denismasterherobrine.animatio.data.GeckoLibModels;
 import dev.denismasterherobrine.animatio.data.ModelConfigs;
 import dev.denismasterherobrine.animatio.data.ModelDefinition;
 import dev.denismasterherobrine.animatio.data.ModelPaths;
 import dev.denismasterherobrine.animatio.gltf.MaterialData;
 import dev.denismasterherobrine.animatio.gltf.MeshData;
 import dev.denismasterherobrine.animatio.gltf.ModelData;
+import dev.denismasterherobrine.animatio.gltf.TextureAnimation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
@@ -97,16 +100,19 @@ public final class ClientModelManager extends SimplePreparableReloadListener<Cli
         Map<Identifier, Loaded> out = new HashMap<>();
         Map<Identifier, Integer> priorities = new HashMap<>();
         Map<Identifier, Resource> files = manager.listResources(ModelPaths.DIRECTORY,
-                rl -> rl.getPath().endsWith(".glb") || rl.getPath().endsWith(".gltf") || rl.getPath().endsWith(".bbmodel"));
+                rl -> rl.getPath().endsWith(".glb") || rl.getPath().endsWith(".gltf") || rl.getPath().endsWith(".bbmodel")
+                        || GeoModelLoader.isGeo(rl.getPath()) || rl.getPath().endsWith(GeckoLibModels.SUFFIX));
         for (Map.Entry<Identifier, Resource> e : files.entrySet()) {
             Identifier file = e.getKey();
             Identifier id = ModelPaths.modelId(file);
             if (id == null) continue;
-            // one model id, several files: .glb wins over .gltf, which wins over .bbmodel
-            int priority = file.getPath().endsWith(".glb") ? 3 : file.getPath().endsWith(".gltf") ? 2 : 1;
+            // one model id, several files: .glb wins over .gltf, then .bbmodel, .geo.json and .geckolib.json
+            String path = file.getPath();
+            int priority = path.endsWith(".glb") ? 5 : path.endsWith(".gltf") ? 4 : path.endsWith(".bbmodel") ? 3
+                    : GeoModelLoader.isGeo(path) ? 2 : 1;
             Integer existing = priorities.get(id);
             if (existing != null) {
-                LOGGER.warn("Model {} exists in more than one format (.glb, .gltf, .bbmodel); using the .glb, then the .gltf", id);
+                LOGGER.warn("Model {} exists in more than one format (.glb, .gltf, .bbmodel, .geo.json, .geckolib.json); using them in that order", id);
                 if (existing >= priority) continue;
             }
             priorities.put(id, priority);
@@ -115,7 +121,7 @@ public final class ClientModelManager extends SimplePreparableReloadListener<Cli
                 try (InputStream in = e.getValue().open()) {
                     bytes = in.readAllBytes();
                 }
-                ModelData data = ModelPaths.load(id.toString(), file.getPath(), bytes, true, uri -> readOrNull(manager, ModelPaths.relative(file, uri)));
+                ModelData data = ModelPaths.load(id.toString(), file, bytes, true, location -> readOrNull(manager, location));
                 ModelDefinition def = loadDefinition(manager, id);
                 List<NativeImage> images = new ArrayList<>(data.images().size());
                 for (int i = 0; i < data.images().size(); i++) {
@@ -193,6 +199,21 @@ public final class ClientModelManager extends SimplePreparableReloadListener<Cli
         whiteRegistered = true;
     }
 
+    /** A still texture, or one animated by the image's {@code .png.mcmeta}; a sheet that does not fit its metadata shows whole. */
+    private static DynamicTexture texture(Identifier model, Identifier rl, NativeImage img, @Nullable TextureAnimation animation) {
+        if (animation != null) {
+            try {
+                TextureAnimation.Timeline timeline = animation.timeline(img.getWidth(), img.getHeight());
+                if (timeline.animated() || timeline.frameWidth() != img.getWidth() || timeline.frameHeight() != img.getHeight()) {
+                    return new AnimatedModelTexture(() -> rl.toString(), img, timeline);
+                }
+            } catch (IllegalArgumentException e) {
+                LOGGER.warn("Model {}: ignoring texture animation: {}", model, e.getMessage());
+            }
+        }
+        return new DynamicTexture(() -> rl.toString(), img);
+    }
+
     private GltfModel build(Loaded l, TextureManager textures) {
         Identifier id = l.id();
         ModelData data = l.data();
@@ -204,8 +225,7 @@ public final class ClientModelManager extends SimplePreparableReloadListener<Cli
             NativeImage img = l.images().get(i);
             if (img == null) continue;
             Identifier rl = Identifier.fromNamespaceAndPath("animatio", "models/" + id.getNamespace() + "/" + id.getPath() + "/image_" + i);
-            DynamicTexture tex = new DynamicTexture(() -> rl.toString(), img);
-            textures.register(rl, tex);
+            textures.register(rl, texture(id, rl, img, data.images().get(i).animation()));
             imageTextures[i] = rl;
             owned.add(rl);
         }

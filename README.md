@@ -1,11 +1,34 @@
 # Animatio
 
-A glTF & Blockbench animation engine for **Minecraft 26.3 (Fabric)** on **Java 25** supporting skinned `.glb`/`.gltf` and `.bbmodel` models, sequenced and parallel animations, cross-fades, 1D/2D blend spaces, inverse kinematics (Two-Bone & FABRIK), events, bone attachments, material overrides, and multi-backend rendering across **OpenGL**, **Vulkan**, and **Iris shaderpacks**.
+A glTF & Blockbench animation engine for **Minecraft 26.3 (Fabric)** on **Java 25** supporting skinned `.glb`/`.gltf`, `.bbmodel` and GeckoLib (`.geo.json` + `.animation.json`) models, sequenced and parallel animations, cross-fades, 1D/2D blend spaces, inverse kinematics (Two-Bone & FABRIK), events, bone attachments, material overrides, and multi-backend rendering across **OpenGL**, **Vulkan**, and **Iris shaderpacks**.
+
+## Adding Animatio to your mod (JitPack)
+
+Builds are served by [JitPack](https://jitpack.io/#DeusSixik/SAnimatio) from any tag, release, or commit of this
+repository:
+
+```groovy
+repositories {
+    maven { url = 'https://jitpack.io' }
+}
+
+dependencies {
+    // the mod; its jar already contains animatio-core
+    implementation 'com.github.DeusSixik.SAnimatio:animatio-fabric:<tag or commit>'
+    // the engine API (ModelData, animation model) to compile against
+    implementation 'com.github.DeusSixik.SAnimatio:animatio-core:<tag or commit>'
+}
+```
+
+Use a tag such as `v2.0.0` for a release, or `<branch>-SNAPSHOT` for a branch's latest commit. JitPack builds the
+first request for a version on demand, which takes a few minutes. Add the Animatio mod jar to the game's mods
+folder, or have players install it; it is not bundled into your mod.
 
 ## Quick start
 
 1. Put the model at `assets/<modid>/animatio/models/<name>.glb` (Blender: *File → Export → glTF 2.0*, format *glTF Binary*),
-   or drop in a Blockbench project as `<name>.bbmodel` (see *Blockbench projects*).
+   or drop in a Blockbench project as `<name>.bbmodel` (see *Blockbench projects*), or a GeckoLib model (see
+   *GeckoLib models*).
 2. Bind it and register a renderer:
 
 ```java
@@ -32,6 +55,7 @@ c.play(JUMP.thenWaitSecs(10).thenPlay(FALL).thenHoldLastFrame());
 |---|---|
 | glTF loading | Own GLB/glTF 2.0 parser: node hierarchy, skins, meshes (strided/normalised/sparse accessors, strips, fans), PBR base colour and emissive textures, alpha modes, `KHR_materials_unlit`, `KHR_materials_emissive_strength`, `KHR_mesh_quantization`, STEP/LINEAR/CUBICSPLINE animations. |
 | Blockbench | `.bbmodel` projects load directly: groups as bones, cubes (inflate, rotation, box and per-face UV), locators, embedded textures, and animations evaluated with Blockbench's own rules (linear, step, Catmull-Rom, Bézier, Molang values). |
+| GeckoLib | Bedrock geometry (`.geo.json`) and GeckoLib animations (`.animation.json`) load in place or straight from GeckoLib's `geo/`, `animations/` and `textures/` folders: cubes, box and per-face UV, locators, glowmask textures, and animations with GeckoLib's own easings, `pre`/`post` keys, Catmull-Rom and sound/particle/instruction keyframes. |
 | Compression | `KHR_draco_mesh_compression` (Draco geometry) and `KHR_texture_basisu` (KTX2 textures: Basis Universal ETC1S and UASTC, plus plain 8-bit KTX2, with Zstandard or ZLIB supercompression). Decoded in pure Java when the model loads. |
 | Morph targets | POSITION and NORMAL targets, default and per-node weights, `weights` animation channels, target names from `extras.targetNames` (Blender shape keys). Weights blend, cross-fade and layer like bones. `setMorphWeight("smile", 0.8f)` pins a target from code (synced). |
 | Cameras and lights | glTF cameras drive the player's view: `startCameraView` follows an animated camera node (position, rotation, roll, field of view), for cutscenes. `KHR_lights_punctual` lights brighten their own model and are available in world space for dynamic-light integrations. |
@@ -194,8 +218,65 @@ model, on both sides, with an optional `<name>.anim.json`:
   `math.*`) and baked at 60 samples per second. A clip whose loop mode is *loop* loops by default.
 * Units are pixels (16 per block). Minecraft-style models face north (-Z) in Blockbench, so the model is turned to
   face forward in game; block-format projects keep their 0..16 placement instead.
-* Not loaded: mesh elements (export the project as glTF for those), animated textures, and sound, particle and
-  timeline keyframes (add events in the definition file instead).
+* Animated textures: see [Animated textures](#animated-textures-mcmeta).
+* Not loaded: mesh elements (export the project as glTF for those), Blockbench's own texture animation settings
+  (frame time and order stored in the project; use a `.png.mcmeta` instead), and sound, particle and timeline
+  keyframes (add events in the definition file instead).
+
+## GeckoLib models
+
+GeckoLib models (Bedrock geometry plus GeckoLib animations) load on both sides, either as files in the models
+folder or where a GeckoLib mod already keeps them.
+
+**In the models folder:** `assets/<modid>/animatio/models/<name>.geo.json`, with `<name>.animation.json`,
+`<name>.png` and optionally `<name>_glowmask.png` next to it.
+
+**In GeckoLib's folders:** a descriptor `assets/<modid>/animatio/models/<name>.geckolib.json` names the files:
+
+```json
+{
+  "geo": "fluid:geo/crawler.geo.json",
+  "animations": "fluid:animations/crawler.animation.json",
+  "texture": "fluid:textures/entities/crawler.png"
+}
+```
+
+Every field is optional. For model id `<ns>:<name>` the defaults are `<ns>:geo/<name>.geo.json`,
+`<ns>:animations/<name>.animation.json` (a model may have no animations) and the first texture found of
+`textures/entity/<name>.png`, `textures/entities/<name>.png` and `textures/<name>.png`, so `{}` is enough when a mod
+follows those names. The files may live in any namespace: a resource pack or add-on can animate another mod's
+GeckoLib models. A `<name>.anim.json` definition works next to either form.
+
+* Geometry is converted exactly as Blockbench imports Bedrock files (Bedrock mirrors X: pivots, cube origins and the
+  X/Y rotation axes flip), then baked like a `.bbmodel`: bones, cubes with inflate, mirror and rotation, box UV and
+  per-face UV, locators as sockets. A `<texture>_glowmask.png` becomes the emissive layer.
+* Animations follow GeckoLib's runtime rules, so clips move as they did with GeckoLib: a key's `easing` (all of
+  GeckoLib's easings, with `easingArgs`) shapes the transition into that key; `pre`/`post` keys, `lerp_mode`,
+  Catmull-Rom; the first key holds before its time and the last after it; clip length is `animation_length` or the
+  last key. Clips are baked at 60 samples per second. `loop: true` loops by default; `hold_on_last_frame` and
+  `false` play once.
+* `sound_effects`, `particle_effects` (at the effect's locator) and `timeline` keys become `animatio:sound`,
+  `animatio:particle` and `animatio:custom` events (id `animatio:geckolib_instruction`, the instruction as data).
+* Not supported: GeckoLib's Java API (controllers, `GeoModel`, renderers; use Animatio's API), Molang queries other
+  than `query.anim_time` / `query.life_time` (others are 0), and `poly_mesh`. Animated textures work, see below.
+
+## Animated textures (`.mcmeta`)
+
+A `.bbmodel` or GeckoLib texture with a `<texture>.png.mcmeta` next to it plays like a vanilla animated block
+texture: the PNG is a sheet of frames and the `animation` section says how to play them.
+
+```json
+{ "animation": { "frametime": 2, "interpolate": true, "frames": [0, 1, { "index": 2, "time": 10 }] } }
+```
+
+* Same rules as vanilla: frames are `width`×`height` (one missing: the image's width or height; both missing: a
+  square of the shorter side), numbered row by row; `frametime` defaults to 1 tick; `frames` takes indices or
+  `{index, time}` and defaults to every frame in order; `interpolate` blends each frame into the next.
+* The model's UVs address one frame, so set the project's texture size (or the geo's `texture_width`/`texture_height`)
+  to the frame size, not the sheet size.
+* Works for the glowmask too, which animates on its own timeline. The texture advances every client tick and all
+  instances of a model show the same frame. It works with every render path and with shader packs.
+* A sheet whose size does not fit its metadata is logged and shown whole. glTF images do not read `.mcmeta` files.
 
 ## Entity overrides (resource packs)
 

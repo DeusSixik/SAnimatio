@@ -73,12 +73,53 @@ public final class BbmodelLoader {
     public static ModelData load(String name, byte[] data, boolean geometry, @Nullable Function<String, byte[]> resolver) throws GltfException {
         try {
             JsonObject root = JsonParser.parseString(new String(data, StandardCharsets.UTF_8)).getAsJsonObject();
-            return new Builder(name, root, geometry, resolver).build();
+            return new Builder(name, root, geometry, resolver, null).build();
         } catch (GltfException e) {
             throw e;
         } catch (RuntimeException e) {
             throw new GltfException("Malformed Blockbench model '" + name + "': " + e, e);
         }
+    }
+
+    /**
+     * Load an already parsed project, optionally adding clips that another format describes for its bones (used by
+     * {@link GeoModelLoader}, which converts GeckoLib/Bedrock geometry into a project and bakes its own animations).
+     *
+     * @param root  the project in Blockbench's {@code .bbmodel} layout
+     * @param extra builds additional clips once the skeleton exists, or null
+     */
+    static ModelData load(String name, JsonObject root, boolean geometry, @Nullable Function<String, byte[]> resolver,
+                          @Nullable ClipSource extra) throws GltfException {
+        try {
+            return new Builder(name, root, geometry, resolver, extra).build();
+        } catch (GltfException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw new GltfException("Malformed model '" + name + "': " + e, e);
+        }
+    }
+
+    /**
+     * Bones of a loaded project, in Blockbench's internal space: pixels, degrees, X pointing the way Blockbench shows
+     * it (Bedrock files mirror X, see {@link GeoModelLoader}).
+     */
+    interface Nodes {
+        /** Node index of the group or locator with this uuid, or -1. */
+        int index(String uuid);
+
+        /** Absolute pivot of a node, in pixels. */
+        float[] origin(int node);
+
+        /** Absolute pivot of the node's parent bone ({@code 0,0,0} under the model root), in pixels. */
+        float[] parentOrigin(int node);
+
+        /** Rest rotation of a node: Euler angles in degrees, applied in ZYX order. */
+        float[] rotation(int node);
+    }
+
+    /** Adds clips for a project's bones after its skeleton is built. */
+    interface ClipSource {
+        void build(Nodes nodes, Skeleton skeleton, List<Clip> clips, Map<String, Boolean> loops) throws GltfException;
     }
 
     // ------------------------------------------------------------------ JSON helpers
@@ -119,6 +160,24 @@ public final class BbmodelLoader {
         return out.rotationZYX((float) Math.toRadians(z), (float) Math.toRadians(y), (float) Math.toRadians(x));
     }
 
+    /**
+     * The frame animation of a texture file, from {@code <file>.png.mcmeta} next to it (Minecraft's format), or null.
+     * A malformed file is logged and ignored.
+     */
+    static dev.denismasterherobrine.animatio.gltf.@Nullable TextureAnimation animation(String model, String texture,
+                                                                                    @Nullable Function<String, byte[]> resolver) {
+        if (resolver == null) return null;
+        String file = texture.endsWith(".png") ? texture : texture + ".png";
+        byte[] mcmeta = resolver.apply(file + ".mcmeta");
+        if (mcmeta == null) return null;
+        try {
+            return dev.denismasterherobrine.animatio.gltf.TextureAnimation.parse(mcmeta);
+        } catch (IllegalArgumentException e) {
+            LOGGER.warn("Model '{}': {} of texture '{}' is ignored", model, e.getMessage(), file);
+            return null;
+        }
+    }
+
     // ------------------------------------------------------------------ builder
 
     private static final class Node {
@@ -140,11 +199,12 @@ public final class BbmodelLoader {
     private record CubeRef(JsonObject cube, int node) {
     }
 
-    private static final class Builder {
+    private static final class Builder implements Nodes {
         private final String name;
         private final JsonObject root;
         private final boolean geometry;
         private final @Nullable Function<String, byte[]> resolver;
+        private final @Nullable ClipSource extra;
         private final String format;
         private final List<Node> nodes = new ArrayList<>();
         private final Map<String, Integer> nodeByUuid = new HashMap<>();
@@ -153,11 +213,12 @@ public final class BbmodelLoader {
         private final Map<String, JsonObject> elementsByUuid = new HashMap<>();
         private Skeleton skeleton;
 
-        Builder(String name, JsonObject root, boolean geometry, @Nullable Function<String, byte[]> resolver) {
+        Builder(String name, JsonObject root, boolean geometry, @Nullable Function<String, byte[]> resolver, @Nullable ClipSource extra) {
             this.name = name;
             this.root = root;
             this.geometry = geometry;
             this.resolver = resolver;
+            this.extra = extra;
             JsonObject meta = root.getAsJsonObject("meta");
             this.format = meta != null ? str(meta, "model_format", "free") : "free";
         }
@@ -180,6 +241,7 @@ public final class BbmodelLoader {
             List<Clip> clips = new ArrayList<>();
             Map<String, Boolean> loops = new LinkedHashMap<>();
             buildClips(clips, loops);
+            if (extra != null) extra.build(this, skeleton, clips, loops);
 
             List<MeshData> meshes = new ArrayList<>();
             List<MaterialData> materials = new ArrayList<>();
@@ -305,7 +367,7 @@ public final class BbmodelLoader {
                 int image = -1;
                 if (png != null) {
                     image = images.size();
-                    images.add(new ImageData(texName, "image/png", png));
+                    images.add(new ImageData(texName, "image/png", png, animation(name, texName, resolver)));
                 }
                 String material = texName.endsWith(".png") ? texName.substring(0, texName.length() - 4) : texName;
                 boolean doubleSided = !"front".equals(str(tex, "render_sides", "auto"));
@@ -545,9 +607,25 @@ public final class BbmodelLoader {
             }
         }
 
-        private float[] parentOrigin(int node) {
+        @Override
+        public float[] parentOrigin(int node) {
             int p = nodes.get(node).parent;
             return p > 0 ? nodes.get(p).origin : new float[3];
+        }
+
+        @Override
+        public int index(String uuid) {
+            return nodeByUuid.getOrDefault(uuid, -1);
+        }
+
+        @Override
+        public float[] origin(int node) {
+            return nodes.get(node).origin;
+        }
+
+        @Override
+        public float[] rotation(int node) {
+            return nodes.get(node).rotation;
         }
     }
 }
