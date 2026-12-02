@@ -3,5 +3,7 @@
   "entity.animatio_dev.monke": "Monke IK",
   "block.animatio_dev.robot_statue": "Robot Statue",
   "item.animatio_dev.robot_spawn_egg": "Debug Robot Spawn Egg",
-  "item.animatio_dev.monke_spawn_egg": "Monke IK Spawn Egg"
+  "item.animatio_dev.monke_spawn_egg": "Monke IK Spawn Egg",
+  "entity.animatio_dev.gecko_bot": "Gecko Bot",
+  "item.animatio_dev.gecko_bot_spawn_egg": "Gecko Bot Spawn Egg"
 }

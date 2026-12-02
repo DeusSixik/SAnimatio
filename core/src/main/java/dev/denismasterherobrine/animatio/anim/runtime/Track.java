@@ -78,6 +78,8 @@ final class Track {
     float fadeInT;
     final float fadeInDur;
     final Easing fadeInEase;
+    /** GeckoLib-style fade-in: hold the first frame until the fade completes. */
+    final boolean fadeInHold;
     boolean stopping;
     /** Set once a new track has taken over this track's slot. */
     boolean claimed;
@@ -86,6 +88,8 @@ final class Track {
     float fadeOutDur;
     float fadeOutFrom;
     Easing fadeOutEase = Easing.LINEAR;
+    /** GeckoLib-style fade-out: freeze on the frame the track was stopped at. */
+    boolean fadeOutHold;
     boolean dead;
 
     Track(ControllerImpl ctl, int id, Playable source, PlayOptions options, TransitionConfig fadeIn, long slot, long seq) {
@@ -100,6 +104,7 @@ final class Track {
         this.seq = seq;
         this.fadeInDur = fadeIn.duration();
         this.fadeInEase = fadeIn.easing();
+        this.fadeInHold = fadeIn.hold() && fadeIn.duration() > 0f;
     }
 
     // ------------------------------------------------------------------ state queries
@@ -154,6 +159,7 @@ final class Track {
         fadeOutT = 0f;
         fadeOutDur = fade.duration();
         fadeOutEase = fade.easing();
+        fadeOutHold = fade.hold();
         if (fadeOutDur <= 0f || fadeOutFrom <= 0f) dead = true;
     }
 
@@ -164,6 +170,7 @@ final class Track {
         fadeOutT = 0f;
         fadeOutDur = fade.duration();
         fadeOutEase = fade.easing();
+        fadeOutHold = fade.hold();
         if (fadeOutDur <= 0f || fadeOutFrom <= 0f) dead = true;
     }
 
@@ -183,8 +190,16 @@ final class Track {
                 dead = true;
                 return;
             }
+            if (fadeOutHold) return; // frozen on the frame it was stopped at
         } else if (fadeInT < fadeInDur) {
+            float before = fadeInT;
             fadeInT = Math.min(fadeInDur, fadeInT + dt);
+            if (fadeInHold) {
+                // holds the first frame while the pose moves to it; plays only the time left after the fade
+                dt -= fadeInT - before;
+                ensureResolved();
+                if (dt <= 0f) return;
+            }
         }
         if (!ensureResolved()) {
             float pdt = dt * playbackRate();

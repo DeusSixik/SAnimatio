@@ -7,6 +7,7 @@ import dev.denismasterherobrine.animatio.client.entity.GltfEntityRenderer;
 import dev.denismasterherobrine.animatio.client.render.AnimatedInstance;
 import dev.denismasterherobrine.animatio.client.render.gpu.GpuShaders;
 import dev.denismasterherobrine.animatio.dev.AnimatioDev;
+import dev.denismasterherobrine.animatio.dev.GeckoBotEntity;
 import dev.denismasterherobrine.animatio.dev.MonkeEntity;
 import dev.denismasterherobrine.animatio.dev.RobotEntity;
 import dev.denismasterherobrine.animatio.dev.RobotStatueBlockEntity;
@@ -39,6 +40,9 @@ public final class AnimatioDevClient implements ClientModInitializer {
                 .deathFlip(false)
                 .withAttachment("right_hand", Attachments.heldItem(HumanoidArm.RIGHT))
                 .withAttachment("left_hand", Attachments.heldItem(HumanoidArm.LEFT)));
+
+        // GeckoLib model: the same renderer as glTF models, nothing GeckoLib-specific needed
+        EntityRendererRegistry.register(AnimatioDev.GECKO_BOT, ctx -> new GltfEntityRenderer<GeckoBotEntity>(ctx));
 
         BlockEntityRendererRegistry.register(AnimatioDev.STATUE_BE, GltfBlockEntityRenderer<RobotStatueBlockEntity>::new);
     }

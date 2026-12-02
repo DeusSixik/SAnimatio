@@ -1,0 +1,51 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.gecko_bot",
+        "texture_width": 64,
+        "texture_height": 64,
+        "visible_bounds_width": 2,
+        "visible_bounds_height": 2.5,
+        "visible_bounds_offset": [0, 1, 0]
+      },
+      "bones": [
+        {"name": "root", "pivot": [0, 0, 0]},
+        {
+          "name": "body", "parent": "root", "pivot": [0, 7, 0],
+          "cubes": [{"origin": [-4, 7, -3], "size": [8, 7, 6], "uv": [0, 0]}]
+        },
+        {
+          "name": "head", "parent": "body", "pivot": [0, 14, 0],
+          "cubes": [{"origin": [-3, 14, -3], "size": [6, 6, 6], "uv": [0, 13]}]
+        },
+        {
+          "name": "antenna", "parent": "head", "pivot": [0, 20, 0],
+          "cubes": [{"origin": [-0.5, 20, -0.5], "size": [1, 4, 1], "uv": [28, 0]}]
+        },
+        {
+          "name": "bulb", "parent": "antenna", "pivot": [0, 25, 0],
+          "cubes": [{"origin": [-1, 24, -1], "size": [2, 2, 2], "uv": [28, 5], "inflate": 0.25}],
+          "locators": {"antenna_tip": [0, 26.5, 0]}
+        },
+        {
+          "name": "arm_left", "parent": "body", "pivot": [5, 13.5, 0],
+          "cubes": [{"origin": [4, 8, -1], "size": [2, 6, 2], "uv": [24, 25]}]
+        },
+        {
+          "name": "arm_right", "parent": "body", "pivot": [-5, 13.5, 0],
+          "cubes": [{"origin": [-6, 8, -1], "size": [2, 6, 2], "uv": [24, 25], "mirror": true}]
+        },
+        {
+          "name": "leg_left", "parent": "root", "pivot": [2, 7, 0],
+          "cubes": [{"origin": [0.5, 0, -1.5], "size": [3, 7, 3], "uv": [0, 25]}]
+        },
+        {
+          "name": "leg_right", "parent": "root", "pivot": [-2, 7, 0],
+          "cubes": [{"origin": [-3.5, 0, -1.5], "size": [3, 7, 3], "uv": [12, 25]}]
+        }
+      ]
+    }
+  ]
+}

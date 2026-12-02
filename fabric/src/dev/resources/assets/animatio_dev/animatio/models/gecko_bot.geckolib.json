@@ -1,0 +1,5 @@
+{
+  "geo": "animatio_dev:geo/gecko_bot.geo.json",
+  "animations": "animatio_dev:animations/gecko_bot.animation.json",
+  "texture": "animatio_dev:textures/entity/gecko_bot.png"
+}

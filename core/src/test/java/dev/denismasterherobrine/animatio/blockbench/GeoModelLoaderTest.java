@@ -351,7 +351,7 @@ class GeoModelLoaderTest {
         assertEquals(3, events.size());
         assertEquals(0.25f, events.get(0).time(), EPS);
         assertEquals("animatio:particle", events.get(0).data().get("type").getAsString());
-        assertEquals("minecraft:flame", events.get(0).data().get("particle").getAsString());
+        assertEquals("minecraft:flame", events.get(0).data().getAsJsonObject("particle").get("type").getAsString());
         assertEquals("head", events.get(0).data().get("bone").getAsString());
         assertEquals("animatio:sound", events.get(1).data().get("type").getAsString());
         assertEquals("mymod:roar", events.get(1).data().get("sound").getAsString());

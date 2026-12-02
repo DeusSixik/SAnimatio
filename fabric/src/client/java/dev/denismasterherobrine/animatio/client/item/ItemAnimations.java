@@ -62,7 +62,8 @@ public final class ItemAnimations {
         State s = BY_ID.computeIfAbsent(id, k -> new State());
         s.lastUsed = now;
         s.controller.update(now);
-        s.controller.applyRemote(command, (float) Math.max(0, Math.min(5, now - time)));
+        // no catch-up by now - time: that is clock drift, not network delay (see AnimatioNetwork.applyControllerSync)
+        s.controller.applyRemote(command, 0f);
     }
 
     private static void sweep(double now) {

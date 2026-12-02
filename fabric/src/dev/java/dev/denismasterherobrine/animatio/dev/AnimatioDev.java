@@ -11,6 +11,7 @@ import dev.denismasterherobrine.animatio.anim.runtime.ControllerCommand;
 import dev.denismasterherobrine.animatio.api.AnimatioApi;
 import dev.denismasterherobrine.animatio.api.AnimationController;
 import dev.denismasterherobrine.animatio.api.playable.AnimationRef;
+import dev.denismasterherobrine.animatio.blockbench.GeoModelLoader;
 import dev.denismasterherobrine.animatio.common.ControllerHolder;
 import dev.denismasterherobrine.animatio.data.ServerModelRepository;
 import dev.denismasterherobrine.animatio.event.CustomAnimationEvent;
@@ -69,12 +70,17 @@ import java.util.Objects;
  *     <li>{@code /animatio_dev testall} — runs server verification checks and spawns the full showcase + IK Robot &amp; Monke IK</li>
  *     <li>{@code /animatio_dev ik spawn|walk|patrol|follow|stop|free|aim|weight} — interactive control for Robot IK</li>
  *     <li>{@code /animatio_dev monke spawn|walk|patrol|follow|stop|free|aim|weight} — interactive control for Monke IK Rig ({@code monke.glb})</li>
+ *     <li>{@code /animatio_dev gecko spawn|wave} — GeckoLib showcase ({@link GeckoBotEntity}: GeckoLib asset folders, glowmask, {@code .mcmeta} textures)</li>
  * </ul>
  */
 public final class AnimatioDev implements ModInitializer {
     public static final String MODID = "animatio_dev";
     public static final Identifier ROBOT_MODEL = Identifier.fromNamespaceAndPath(MODID, "robot");
     public static final Identifier MONKE_MODEL = Identifier.fromNamespaceAndPath(MODID, "monke");
+    /** GeckoLib assets, loaded through {@code animatio/models/gecko_bot.geckolib.json}. */
+    public static final Identifier GECKO_BOT_MODEL = Identifier.fromNamespaceAndPath(MODID, "gecko_bot");
+    private static final ResourceKey<EntityType<?>> GECKO_BOT_KEY = key(Registries.ENTITY_TYPE, "gecko_bot");
+    private static final ResourceKey<Item> GECKO_BOT_EGG_KEY = key(Registries.ITEM, "gecko_bot_spawn_egg");
 
     private static final ResourceKey<EntityType<?>> ROBOT_KEY = key(Registries.ENTITY_TYPE, "robot");
     private static final ResourceKey<EntityType<?>> MONKE_KEY = key(Registries.ENTITY_TYPE, "monke");
@@ -97,6 +103,17 @@ public final class AnimatioDev implements ModInitializer {
                     .sized(0.8f, 1.6f)
                     .clientTrackingRange(10)
                     .build(MONKE_KEY));
+
+    public static final EntityType<GeckoBotEntity> GECKO_BOT = Registry.register(
+            BuiltInRegistries.ENTITY_TYPE, GECKO_BOT_KEY,
+            EntityType.Builder.of(GeckoBotEntity::new, MobCategory.CREATURE)
+                    .sized(0.6f, 1.7f)
+                    .clientTrackingRange(10)
+                    .build(GECKO_BOT_KEY));
+
+    public static final Item GECKO_BOT_EGG = Registry.register(
+            BuiltInRegistries.ITEM, GECKO_BOT_EGG_KEY,
+            new SpawnEggItem(new Item.Properties().setId(GECKO_BOT_EGG_KEY).spawnEgg(GECKO_BOT)));
 
     public static final RobotStatueBlock STATUE = Registry.register(
             BuiltInRegistries.BLOCK, STATUE_KEY,
@@ -126,10 +143,12 @@ public final class AnimatioDev implements ModInitializer {
     public void onInitialize() {
         FabricDefaultAttributeRegistry.register(ROBOT, RobotEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(MONKE, MonkeEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(GECKO_BOT, GeckoBotEntity.createAttributes());
 
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(e -> {
             e.accept(ROBOT_EGG);
             e.accept(MONKE_EGG);
+            e.accept(GECKO_BOT_EGG);
         });
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(e -> e.accept(STATUE_ITEM));
 
@@ -137,6 +156,7 @@ public final class AnimatioDev implements ModInitializer {
 
         AnimatioApi.bindModel(ROBOT, ROBOT_MODEL);
         AnimatioApi.bindModel(MONKE, MONKE_MODEL);
+        AnimatioApi.bindModel(GECKO_BOT, GECKO_BOT_MODEL);
         AnimatioApi.bindModel(STATUE_BE, ROBOT_MODEL);
 
         // Forward-looking camera in the head (head bone looks backward along -Z, like every glTF camera)
@@ -152,6 +172,19 @@ public final class AnimatioDev implements ModInitializer {
                 level.addParticle(ParticleTypes.HEART, pos.x + (i - count / 2.0) * 0.2, pos.y + 0.2, pos.z, 0, 0.05, 0);
             }
         });
+
+        // GeckoLib instruction keyframes ("timeline" in .animation.json): gecko_bot's wave sends "sparks <count>"
+        AnimatioApi.registerEventHandler(Identifier.parse(GeoModelLoader.INSTRUCTION_EVENT), (ctx, data) -> {
+            if (!(ctx.level() instanceof Level level) || !data.startsWith("sparks")) return;
+            Vector3f pos = new Vector3f();
+            ctx.bonePosition("antenna_tip", pos);
+            String[] parts = data.trim().split("\\s+");
+            int count = parts.length > 1 ? Integer.parseInt(parts[1]) : 4;
+            for (int i = 0; i < count; i++) {
+                double a = i * (Math.PI * 2 / count);
+                level.addParticle(ParticleTypes.ELECTRIC_SPARK, pos.x, pos.y, pos.z, Math.cos(a) * 0.15, 0.1, Math.sin(a) * 0.15);
+            }
+        });
     }
 
     private static void registerCommands(com.mojang.brigadier.CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -165,7 +198,35 @@ public final class AnimatioDev implements ModInitializer {
                 .then(buildMobBranch("ik", RobotEntity.class, "IK Robot", true,
                         (level, source, pos, lookAt) -> spawnControlledRobot(level, source, pos, lookAt)))
                 .then(buildMobBranch("monke", MonkeEntity.class, "Monke IK", false,
-                        (level, source, pos, lookAt) -> spawnControlledMonke(level, source, pos, lookAt))));
+                        (level, source, pos, lookAt) -> spawnControlledMonke(level, source, pos, lookAt)))
+                .then(Commands.literal("gecko")
+                        .then(Commands.literal("spawn").executes(ctx -> {
+                            CommandSourceStack source = ctx.getSource();
+                            Vec3 origin = source.getPosition();
+                            GeckoBotEntity bot = spawnGeckoBot(source.getLevel(), origin.add(forwardVec(source).scale(3.0)), origin);
+                            source.sendSuccess(() -> Component.literal("Spawned Gecko Bot at " + fmtVec(bot.position())
+                                    + ". Right-click it or run /animatio_dev gecko wave"), true);
+                            return 1;
+                        }))
+                        .then(Commands.literal("wave").executes(ctx -> {
+                            CommandSourceStack source = ctx.getSource();
+                            List<GeckoBotEntity> bots = source.getLevel().getEntitiesOfClass(GeckoBotEntity.class,
+                                    AABB.ofSize(source.getPosition(), 64, 32, 64));
+                            for (GeckoBotEntity bot : bots) AnimatioApi.controller(bot).play(GeckoBotEntity.WAVE,
+                                    dev.denismasterherobrine.animatio.api.playback.PlayOptions.defaults().priority(5));
+                            source.sendSuccess(() -> Component.literal("Gecko Bots waving: " + bots.size()), false);
+                            return bots.size();
+                        }))));
+    }
+
+    private static GeckoBotEntity spawnGeckoBot(ServerLevel level, Vec3 pos, Vec3 lookAt) {
+        GeckoBotEntity bot = Objects.requireNonNull(GECKO_BOT.create(level, EntitySpawnReason.COMMAND));
+        bot.snapTo(pos.x, pos.y, pos.z, yawFacing(pos, lookAt), 0f);
+        bot.finalizeSpawn(level, level.getCurrentDifficultyAt(bot.blockPosition()), EntitySpawnReason.COMMAND, null);
+        bot.setCustomName(Component.literal("Gecko Bot"));
+        bot.setCustomNameVisible(true);
+        level.addFreshEntity(bot);
+        return bot;
     }
 
     @FunctionalInterface
@@ -251,7 +312,7 @@ public final class AnimatioDev implements ModInitializer {
         Vec3 right = new Vec3(-forward.z, 0, forward.x);
 
         int passed = 0;
-        int total = 5;
+        int total = 6;
         try {
             var set = Objects.requireNonNull(ServerModelRepository.get(ROBOT_MODEL), "robot model missing");
             var walk = set.clip("walk");
@@ -261,9 +322,9 @@ public final class AnimatioDev implements ModInitializer {
             }
             if (set.ikChains().size() < 4) throw new IllegalStateException("expected 4 robot IK chains");
             passed++;
-            source.sendSuccess(() -> Component.literal("[PASS] 1/5 Robot model & IK chains loaded (" + ROBOT_MODEL + ")"), false);
+            source.sendSuccess(() -> Component.literal("[PASS] 1/6 Robot model & IK chains loaded (" + ROBOT_MODEL + ")"), false);
         } catch (Exception ex) {
-            source.sendFailure(Component.literal("[FAIL] 1/5 Robot model check: " + ex.getMessage()));
+            source.sendFailure(Component.literal("[FAIL] 1/6 Robot model check: " + ex.getMessage()));
         }
 
         try {
@@ -273,9 +334,9 @@ public final class AnimatioDev implements ModInitializer {
             }
             if (monkeSet.look() == null) throw new IllegalStateException("expected head look-at on monke");
             passed++;
-            source.sendSuccess(() -> Component.literal("[PASS] 2/5 Monke IK Rig loaded (" + MONKE_MODEL + ", bones=" + monkeSet.skeleton().size() + ")"), false);
+            source.sendSuccess(() -> Component.literal("[PASS] 2/6 Monke IK Rig loaded (" + MONKE_MODEL + ", bones=" + monkeSet.skeleton().size() + ")"), false);
         } catch (Exception ex) {
-            source.sendFailure(Component.literal("[FAIL] 2/5 Monke check: " + ex.getMessage()));
+            source.sendFailure(Component.literal("[FAIL] 2/6 Monke check: " + ex.getMessage()));
         }
 
         try {
@@ -293,7 +354,7 @@ public final class AnimatioDev implements ModInitializer {
                 throw new IllegalStateException("Synced morph/IK parameter mismatch");
             }
             passed++;
-            source.sendSuccess(() -> Component.literal("[PASS] 3/5 Runtime model override & morph/IK parameters"), false);
+            source.sendSuccess(() -> Component.literal("[PASS] 3/6 Runtime model override & morph/IK parameters"), false);
             ctl.play(AnimationRef.of("jump").thenWaitSecs(0.2f).thenPlay(AnimationRef.of("fall")));
             List<ControllerCommand> snapshot = holder.controller().snapshot();
             RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
@@ -302,7 +363,7 @@ public final class AnimatioDev implements ModInitializer {
             ControllerSyncPayload decoded = ControllerSyncPayload.STREAM_CODEC.decode(buf);
             if (!decoded.equals(payload)) throw new IllegalStateException("ControllerSyncPayload codec mismatch");
             passed++;
-            source.sendSuccess(() -> Component.literal("[PASS] 4/5 Sequence timing & ControllerSyncPayload codec"), false);
+            source.sendSuccess(() -> Component.literal("[PASS] 4/6 Sequence timing & ControllerSyncPayload codec"), false);
             pig.discard();
         } catch (Exception ex) {
             source.sendFailure(Component.literal("[FAIL] Runtime/Network check: " + ex.getMessage()));
@@ -338,15 +399,32 @@ public final class AnimatioDev implements ModInitializer {
             RobotEntity ikBot = spawnControlledRobot(level, source, origin.add(forward.scale(3.6)).add(right.scale(0.8)), origin);
             MonkeEntity monke = spawnControlledMonke(level, source, origin.add(forward.scale(3.6)).add(right.scale(-0.6)), origin);
             passed++;
-            source.sendSuccess(() -> Component.literal("[PASS] 5/5 Showcase spawned: "
+            source.sendSuccess(() -> Component.literal("[PASS] 5/6 Showcase spawned: "
                     + ikBot.getName().getString() + " & " + monke.getName().getString()), false);
         } catch (Exception ex) {
-            source.sendFailure(Component.literal("[FAIL] 5/5 Showcase spawn: " + ex.getMessage()));
+            source.sendFailure(Component.literal("[FAIL] 5/6 Showcase spawn: " + ex.getMessage()));
+        }
+
+        try {
+            var gecko = Objects.requireNonNull(ServerModelRepository.get(GECKO_BOT_MODEL), "gecko_bot model missing");
+            var idle = Objects.requireNonNull(gecko.clip(GeckoBotEntity.IDLE.name()), "idle clip missing");
+            var wave = Objects.requireNonNull(gecko.clip(GeckoBotEntity.WAVE.name()), "wave clip missing");
+            if (gecko.clip(GeckoBotEntity.WALK.name()) == null) throw new IllegalStateException("walk clip missing");
+            if (!idle.loop() || wave.loop()) throw new IllegalStateException("GeckoLib loop flags not applied");
+            // 1 sound + 3 particle + 1 instruction keyframe
+            if (wave.markers().size() != 5) throw new IllegalStateException("expected 5 wave events, got " + wave.markers().size());
+            GeckoBotEntity bot = spawnGeckoBot(level, origin.add(forward.scale(3.6)).add(right.scale(2.2)), origin);
+            AnimatioApi.controller(bot).play(GeckoBotEntity.WAVE, dev.denismasterherobrine.animatio.api.playback.PlayOptions.defaults().priority(5));
+            passed++;
+            source.sendSuccess(() -> Component.literal("[PASS] 6/6 GeckoLib model loaded (" + GECKO_BOT_MODEL + ", bones="
+                    + gecko.skeleton().size() + ", clips=" + gecko.clips().size() + ") and Gecko Bot spawned"), false);
+        } catch (Exception ex) {
+            source.sendFailure(Component.literal("[FAIL] 6/6 GeckoLib check: " + ex.getMessage()));
         }
 
         int finalPassed = passed;
         source.sendSuccess(() -> Component.literal("Dev tests: " + finalPassed + "/" + total
-                + " passed. Commands: /animatio_dev ik ...  |  /animatio_dev monke walk|patrol|follow|stop|aim"), false);
+                + " passed. Commands: /animatio_dev ik ...  |  /animatio_dev monke walk|patrol|follow|stop|aim  |  /animatio_dev gecko spawn|wave"), false);
         return finalPassed == total ? 1 : 0;
     }
 

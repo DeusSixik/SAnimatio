@@ -81,6 +81,7 @@ public final class AnimationSetFactory {
             }
         }
 
+        if (model.defaultTransition() != null) b.transitions().setDefault(model.defaultTransition());
         d.transitions().defaultTransition().ifPresent(b.transitions()::setDefault);
         for (ModelDefinition.PairDef pair : d.transitions().pairs()) b.transitions().set(pair.from(), pair.to(), pair.transition());
         if (code != null) b.transitions().putAll(code.transitions());

@@ -255,10 +255,20 @@ GeckoLib models. A `<name>.anim.json` definition works next to either form.
   Catmull-Rom; the first key holds before its time and the last after it; clip length is `animation_length` or the
   last key. Clips are baked at 60 samples per second. `loop: true` loops by default; `hold_on_last_frame` and
   `false` play once.
+* Switching animations works like GeckoLib's `AnimationController` with a transition of 4 ticks: the pose moves
+  linearly to the new clip's first frame and the clip starts once it is there (`TransitionConfig.GECKOLIB`, or
+  `TransitionConfig.geckoLib(ticks)` for another length). A model definition or `ModelConfig` default transition
+  replaces it; any transition takes `"hold": true` in JSON to behave this way.
 * `sound_effects`, `particle_effects` (at the effect's locator) and `timeline` keys become `animatio:sound`,
-  `animatio:particle` and `animatio:custom` events (id `animatio:geckolib_instruction`, the instruction as data).
+  `animatio:particle` and `animatio:custom` events (id `animatio:geckolib_instruction`, the instruction as data;
+  `GeoModelLoader.INSTRUCTION_EVENT` holds the id for `AnimatioApi.registerEventHandler`).
 * Not supported: GeckoLib's Java API (controllers, `GeoModel`, renderers; use Animatio's API), Molang queries other
   than `query.anim_time` / `query.life_time` (others are 0), and `poly_mesh`. Animated textures work, see below.
+
+**Example:** the dev mod's Gecko Bot (`/animatio_dev gecko spawn`, right-click it to wave) is a complete GeckoLib
+asset set in `fabric/src/dev/resources/assets/animatio_dev/`: `geo/`, `animations/`, `textures/entity/` with a
+blinking `.mcmeta` sheet and a pulsing glowmask, and the descriptor `animatio/models/gecko_bot.geckolib.json`.
+`GeckoBotEntity` drives the clips under their GeckoLib names (`animation.gecko_bot.idle`, `.walk`, `.wave`).
 
 ## Animated textures (`.mcmeta`)
 
@@ -368,12 +378,12 @@ Gradle needs **JDK 25** (Minecraft 26.3 + Fabric Loom 1.19.6).
 | Task | What |
 |---|---|
 | `./gradlew :core:test :fabric:test` | Unit tests across `:core` and `:fabric`: parser, flattened sampler, sequences, layering, cross-fades, blend spaces, events, IK solvers (Two-Bone & FABRIK), replication, network codecs, morph targets, cameras, lights, look-at, Draco and KTX2. |
-| `./gradlew :fabric:runClientGameTest -PanimatioBackend=opengl` | Client + integrated-server Fabric GameTest (`fabric-client-gametest-api-v1`) on OpenGL: verifies server/client sync, attachments, morphs, Husk override, Two-Bone IK, player model, camera view, and writes screenshots. |
+| `./gradlew :fabric:runClientGameTest -PanimatioBackend=opengl` | Client + integrated-server Fabric GameTest (`fabric-client-gametest-api-v1`) on OpenGL: verifies server/client sync, attachments, morphs, Husk override, Two-Bone IK, the GeckoLib `gecko_bot`, player model, camera view, and writes screenshots. |
 | `./gradlew :fabric:runClientGameTest -PanimatioBackend=vulkan` | Same end-to-end client GameTest running on the Minecraft 26.3 **Vulkan** backend. |
 | `./gradlew :fabric:runClientGameTest -PanimatioBackend=opengl -PanimatioMode=iris -PirisTest=true` | Same client GameTest with **Iris 1.11.7 + Sodium 0.9.2 + `AnimatioTest` shader pack** (casts real-time shadows via OpenGL Transform Feedback). |
 | `./gradlew :core:test -PincludeBenchmarks --tests "*IkBenchmark*" -i` | Throughput benchmark for Two-Bone Analytical & FABRIK IK solvers. |
 | `./gradlew :fabric:test -PincludeBenchmarks --tests "*SkinKernelBenchmark*" -i` | Single-thread throughput of the CPU skinning kernel. |
-| `./gradlew :fabric:runDevClient` | Normal dev client with `animatio_dev` content (`robot`, `monke`, `robot_statue`, `/animatio`, `/animatio_dev testall`, `/animatio_dev ik ...`, `/animatio_dev monke ...`). |
+| `./gradlew :fabric:runDevClient` | Normal dev client with `animatio_dev` content (`robot`, `monke`, `gecko_bot`, `robot_statue`, `/animatio`, `/animatio_dev testall`, `/animatio_dev ik ...`, `/animatio_dev monke ...`, `/animatio_dev gecko spawn|wave`). |
 | `./gradlew :fabric:runServer` | Dedicated Fabric 26.3 server smoke run. |
 
 ## Limitations

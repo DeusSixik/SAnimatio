@@ -111,7 +111,9 @@ final class GeoAnimations {
             if (!value.isJsonObject() || !value.getAsJsonObject().has("effect")) return;
             JsonObject p = value.getAsJsonObject();
             JsonObject e = event(time, "animatio:particle");
-            e.addProperty("particle", BbmodelLoader.str(p, "effect", ""));
+            JsonObject particle = new JsonObject(); // ParticleTypes.CODEC: {"type": "<particle id>"}
+            particle.addProperty("type", BbmodelLoader.str(p, "effect", ""));
+            e.add("particle", particle);
             String locator = BbmodelLoader.str(p, "locator", "");
             if (!locator.isEmpty()) e.addProperty("bone", locator);
             out.add(new Clip.RawEvent(time, e));

@@ -42,6 +42,37 @@ class GeckoLibModelsTest {
         return ModelPaths.load(ModelPaths.modelId(file).toString(), file, bytes(descriptor), geometry, resources::get);
     }
 
+    /** The dev showcase's gecko_bot, read from {@code src/dev/resources}: descriptor, clips, events, animated textures. */
+    @Test
+    void devGeckoBotLoads() throws Exception {
+        java.nio.file.Path assets = java.nio.file.Path.of("src/dev/resources/assets");
+        java.util.function.Function<Identifier, byte[]> reader = loc -> {
+            java.nio.file.Path p = assets.resolve(loc.getNamespace()).resolve(loc.getPath());
+            try {
+                return java.nio.file.Files.exists(p) ? java.nio.file.Files.readAllBytes(p) : null;
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        };
+        Identifier file = id("animatio_dev:animatio/models/gecko_bot.geckolib.json");
+        ModelData model = ModelPaths.load("animatio_dev:gecko_bot", file, reader.apply(file), true, reader);
+
+        assertEquals(Boolean.TRUE, model.loopHints().get("animation.gecko_bot.idle"));
+        assertEquals(Boolean.TRUE, model.loopHints().get("animation.gecko_bot.walk"));
+        assertEquals(Boolean.FALSE, model.loopHints().get("animation.gecko_bot.wave"));
+        assertEquals(5, model.clip("animation.gecko_bot.wave").rawEvents().size(), "1 sound + 3 particles + 1 instruction");
+        assertTrue(model.skeleton().find("antenna_tip") >= 0, "locator kept as a socket node");
+
+        assertEquals(2, model.images().size(), "texture + glowmask");
+        var body = model.images().get(0).animation().timeline(64, 128);
+        assertEquals(2, body.indices().length);
+        assertEquals(74, body.cycle());
+        var glow = model.images().get(1).animation().timeline(64, 256);
+        assertTrue(glow.interpolate());
+        assertEquals(32, glow.cycle());
+        assertTrue(model.material(0).isEmissive());
+    }
+
     @Test
     void descriptorFilesMapToModelIds() {
         assertEquals(id("fluid:crawler"), ModelPaths.modelId(id("fluid:animatio/models/crawler.geckolib.json")));

@@ -18,11 +18,20 @@ import java.util.List;
  *                    model definition and code configuration override it
  * @param jointBounds per palette entry: min xyz, max xyz of the vertices it influences (mesh space, including the
  *                    reach of morph targets at weights 0..1); entries no vertex uses have min &gt; max
+ * @param defaultTransition the transition the source format plays with (GeckoLib's 4-tick hold), used unless the
+ *                    model definition or code configuration sets one; null for Animatio's default
  */
 public record ModelData(String name, Skeleton skeleton, List<Clip> clips, List<MeshData> meshes,
                         List<MaterialData> materials, List<ImageData> images, int[] paletteNodes,
                         float[] paletteInverseBind, float[] jointBounds, List<ModelCamera> cameras, List<ModelLight> lights,
-                        java.util.Map<String, Boolean> loopHints) {
+                        java.util.Map<String, Boolean> loopHints,
+                        dev.denismasterherobrine.animatio.api.playback.@org.jetbrains.annotations.Nullable TransitionConfig defaultTransition) {
+
+    public ModelData(String name, Skeleton skeleton, List<Clip> clips, List<MeshData> meshes, List<MaterialData> materials,
+                     List<ImageData> images, int[] paletteNodes, float[] paletteInverseBind, float[] jointBounds,
+                     List<ModelCamera> cameras, List<ModelLight> lights, java.util.Map<String, Boolean> loopHints) {
+        this(name, skeleton, clips, meshes, materials, images, paletteNodes, paletteInverseBind, jointBounds, cameras, lights, loopHints, null);
+    }
 
     public ModelData(String name, Skeleton skeleton, List<Clip> clips, List<MeshData> meshes, List<MaterialData> materials,
                      List<ImageData> images, int[] paletteNodes, float[] paletteInverseBind, float[] jointBounds,

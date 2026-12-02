@@ -17,9 +17,6 @@ import net.minecraft.world.level.Level;
 import java.util.Collection;
 
 public final class AnimatioNetwork {
-    /** Seconds of catch-up applied at most when a packet arrives late. */
-    private static final float MAX_LAG = 5f;
-
     private AnimatioNetwork() {
     }
 
@@ -64,7 +61,11 @@ public final class AnimatioNetwork {
         holder.refreshBinding();
         double now = holder.now();
         holder.controller().update(now);
-        float lag = (float) Math.min(MAX_LAG, Math.max(0.0, now - payload.time()));
-        for (ControllerCommand command : payload.commands()) holder.controller().applyRemote(command, lag);
+        // No catch-up: the gap between the client's and the server's world time is not the network delay. The client
+        // advances its clock on its own and the server corrects it about once a second, so with a server below 20 TPS
+        // the client runs up to a second ahead; seeking by that gap started short one-shot clips (attacks) most of the
+        // way through and skipped their fade-in. Plays start where the server started them; a snapshot for a newly
+        // tracking player carries each track's position in its startAt.
+        for (ControllerCommand command : payload.commands()) holder.controller().applyRemote(command, 0f);
     }
 }

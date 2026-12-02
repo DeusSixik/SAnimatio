@@ -133,6 +133,21 @@ public final class AnimatioClientGameTest implements FabricClientGameTest {
             context.waitTicks(20);
             context.takeScreenshot(tagPrefix + "_ik_walk");
 
+            // 3c. GeckoLib showcase: gecko_bot (geo + animation.json + glowmask + .mcmeta textures) waving at the camera
+            sp.getServer().runCommand("tp @e[type=animatio_dev:gecko_bot] 0.5 -200 0.5");
+            sp.getServer().runCommand("tp @a 0.5 -60 0.5 0 10");
+            sp.getServer().runCommand("execute positioned 0.5 -60 0.5 rotated 0 0 run animatio_dev gecko spawn");
+            // keep it facing the camera: no random look-around or strolling during the shot
+            sp.getServer().runCommand("data merge entity @e[type=animatio_dev:gecko_bot,distance=..8,limit=1,sort=nearest] {NoAI:1b}");
+            context.waitTicks(10);
+            sp.getServer().runCommand("animatio_dev gecko wave");
+            context.waitTicks(9);
+            Boolean waving = context.computeOnClient(mc -> mc.level.getEntitiesOfClass(
+                            dev.denismasterherobrine.animatio.dev.GeckoBotEntity.class, mc.player.getBoundingBox().inflate(16))
+                    .stream().anyMatch(b -> AnimatioApi.controller(b).isPlaying(dev.denismasterherobrine.animatio.dev.GeckoBotEntity.WAVE)));
+            if (!Boolean.TRUE.equals(waving)) throw new AssertionError("Gecko Bot wave clip is not playing on the client");
+            context.takeScreenshot(tagPrefix + "_geckolib");
+
             // 4. Scene 3: Player model override + eye_camera check
             sp.getServer().runCommand("tp @a 0.5 -60 0.5 0 0");
             sp.getServer().runCommand("animatio model @a animatio_dev:robot");

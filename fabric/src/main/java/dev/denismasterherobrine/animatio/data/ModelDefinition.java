@@ -67,7 +67,8 @@ public record ModelDefinition(Map<String, ClipDef> clips, Map<String, BlendSpace
 
     private static final Codec<TransitionConfig> TRANSITION_OBJECT = RecordCodecBuilder.create(i -> i.group(
             Codec.floatRange(0f, 60f).fieldOf("duration").forGetter(TransitionConfig::duration),
-            EASING.optionalFieldOf("easing", Easing.EASE_IN_OUT).forGetter(TransitionConfig::easing)
+            EASING.optionalFieldOf("easing", Easing.EASE_IN_OUT).forGetter(TransitionConfig::easing),
+            Codec.BOOL.optionalFieldOf("hold", false).forGetter(TransitionConfig::hold)
     ).apply(i, TransitionConfig::new));
 
     /** Either a number of seconds or {@code {"duration": 0.3, "easing": "linear"}}. */
@@ -79,8 +80,9 @@ public record ModelDefinition(Map<String, ClipDef> clips, Map<String, BlendSpace
                 Codec.STRING.optionalFieldOf("from", "*").forGetter(PairDef::from),
                 Codec.STRING.optionalFieldOf("to", "*").forGetter(PairDef::to),
                 Codec.floatRange(0f, 60f).fieldOf("duration").forGetter(p -> p.transition.duration()),
-                EASING.optionalFieldOf("easing", Easing.EASE_IN_OUT).forGetter(p -> p.transition.easing())
-        ).apply(i, (from, to, d, e) -> new PairDef(from, to, new TransitionConfig(d, e))));
+                EASING.optionalFieldOf("easing", Easing.EASE_IN_OUT).forGetter(p -> p.transition.easing()),
+                Codec.BOOL.optionalFieldOf("hold", false).forGetter(p -> p.transition.hold())
+        ).apply(i, (from, to, d, e, h) -> new PairDef(from, to, new TransitionConfig(d, e, h))));
     }
 
     public record TransitionsDef(Optional<TransitionConfig> defaultTransition, List<PairDef> pairs) {

@@ -8,6 +8,7 @@ import com.google.gson.JsonPrimitive;
 import dev.denismasterherobrine.animatio.gltf.GltfException;
 import dev.denismasterherobrine.animatio.gltf.ImageData;
 import dev.denismasterherobrine.animatio.gltf.MaterialData;
+import dev.denismasterherobrine.animatio.api.playback.TransitionConfig;
 import dev.denismasterherobrine.animatio.gltf.ModelData;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -51,6 +52,11 @@ public final class GeoModelLoader {
     public static final String ANIMATION_SUFFIX = ".animation.json";
     /** Suffix GeckoLib's auto-glowing layer appends to the texture name. */
     public static final String GLOWMASK_SUFFIX = "_glowmask";
+    /**
+     * Id of the custom event a GeckoLib {@code timeline} (instruction) keyframe becomes; the event's data is the
+     * instruction text. Register a handler for it with {@code AnimatioApi.registerEventHandler}.
+     */
+    public static final String INSTRUCTION_EVENT = GeoAnimations.INSTRUCTION_EVENT;
 
     private static final String[] FACES = {"north", "east", "south", "west", "up", "down"};
     /** Blockbench's tolerance when flooring cube sizes for box UV. */
@@ -110,7 +116,11 @@ public final class GeoModelLoader {
             clips = (nodes, skeleton, out, loops) -> GeoAnimations.build(name, anims, nodes, skeleton, out, loops);
         }
         ModelData model = BbmodelLoader.load(name, project, geometry, resolver, clips);
-        return geometry && texture != null && resolver != null ? withGlowmask(model, texture, resolver) : model;
+        if (geometry && texture != null && resolver != null) model = withGlowmask(model, texture, resolver);
+        // GeckoLib's controllers move to a new animation's first frame over 4 ticks and only then play it
+        return new ModelData(model.name(), model.skeleton(), model.clips(), model.meshes(), model.materials(), model.images(),
+                model.paletteNodes(), model.paletteInverseBind(), model.jointBounds(), model.cameras(), model.lights(),
+                model.loopHints(), TransitionConfig.GECKOLIB);
     }
 
     // ------------------------------------------------------------------ geometry → Blockbench project

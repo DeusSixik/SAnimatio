@@ -1,0 +1,138 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.gecko_bot.idle": {
+      "loop": true,
+      "animation_length": 2,
+      "bones": {
+        "body": {
+          "position": {
+            "0.0": [0, 0, 0],
+            "1.0": {"vector": [0, -0.4, 0], "easing": "easeInOutSine"},
+            "2.0": {"vector": [0, 0, 0], "easing": "easeInOutSine"}
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.5": {"vector": [0, 12, 0], "easing": "easeInOutQuad"},
+            "1.5": {"vector": [0, -12, 0], "easing": "easeInOutQuad"},
+            "2.0": {"vector": [0, 0, 0], "easing": "easeInOutQuad"}
+          }
+        },
+        "antenna": {
+          "rotation": {
+            "0.0": {"vector": [0, 0, -10], "lerp_mode": "catmullrom"},
+            "0.5": {"vector": [6, 0, 0], "lerp_mode": "catmullrom"},
+            "1.0": {"vector": [0, 0, 10], "lerp_mode": "catmullrom"},
+            "1.5": {"vector": [-6, 0, 0], "lerp_mode": "catmullrom"},
+            "2.0": {"vector": [0, 0, -10], "lerp_mode": "catmullrom"}
+          }
+        },
+        "arm_left": {
+          "rotation": {"0.0": [0, 0, 4], "1.0": {"vector": [0, 0, 9], "easing": "easeInOutSine"}, "2.0": {"vector": [0, 0, 4], "easing": "easeInOutSine"}}
+        },
+        "arm_right": {
+          "rotation": {"0.0": [0, 0, -4], "1.0": {"vector": [0, 0, -9], "easing": "easeInOutSine"}, "2.0": {"vector": [0, 0, -4], "easing": "easeInOutSine"}}
+        }
+      }
+    },
+    "animation.gecko_bot.walk": {
+      "loop": true,
+      "animation_length": 0.8,
+      "bones": {
+        "body": {
+          "position": {
+            "0.0": [0, 0, 0],
+            "0.2": {"vector": [0, 0.6, 0], "easing": "easeOutQuad"},
+            "0.4": {"vector": [0, 0, 0], "easing": "easeInQuad"},
+            "0.6": {"vector": [0, 0.6, 0], "easing": "easeOutQuad"},
+            "0.8": {"vector": [0, 0, 0], "easing": "easeInQuad"}
+          },
+          "rotation": {"0.0": [4, 0, 0]}
+        },
+        "leg_left": {
+          "rotation": {
+            "0.0": {"vector": [30, 0, 0], "lerp_mode": "catmullrom"},
+            "0.4": {"vector": [-30, 0, 0], "lerp_mode": "catmullrom"},
+            "0.8": {"vector": [30, 0, 0], "lerp_mode": "catmullrom"}
+          }
+        },
+        "leg_right": {
+          "rotation": {
+            "0.0": {"vector": [-30, 0, 0], "lerp_mode": "catmullrom"},
+            "0.4": {"vector": [30, 0, 0], "lerp_mode": "catmullrom"},
+            "0.8": {"vector": [-30, 0, 0], "lerp_mode": "catmullrom"}
+          }
+        },
+        "arm_left": {
+          "rotation": {
+            "0.0": {"vector": [-25, 0, 4], "lerp_mode": "catmullrom"},
+            "0.4": {"vector": [25, 0, 4], "lerp_mode": "catmullrom"},
+            "0.8": {"vector": [-25, 0, 4], "lerp_mode": "catmullrom"}
+          }
+        },
+        "arm_right": {
+          "rotation": {
+            "0.0": {"vector": [25, 0, -4], "lerp_mode": "catmullrom"},
+            "0.4": {"vector": [-25, 0, -4], "lerp_mode": "catmullrom"},
+            "0.8": {"vector": [25, 0, -4], "lerp_mode": "catmullrom"}
+          }
+        },
+        "antenna": {
+          "rotation": {
+            "0.0": [-15, 0, 0],
+            "0.2": {"vector": [5, 0, 0], "easing": "easeOutElastic"},
+            "0.4": {"vector": [-15, 0, 0]},
+            "0.6": {"vector": [5, 0, 0], "easing": "easeOutElastic"},
+            "0.8": {"vector": [-15, 0, 0]}
+          }
+        }
+      }
+    },
+    "animation.gecko_bot.wave": {
+      "loop": false,
+      "animation_length": 1.6,
+      "bones": {
+        "arm_right": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.35": {"vector": [0, 0, -150], "easing": "easeOutBack"},
+            "0.55": {"vector": [0, 0, -125], "easing": "easeInOutSine"},
+            "0.75": {"vector": [0, 0, -150], "easing": "easeInOutSine"},
+            "0.95": {"vector": [0, 0, -125], "easing": "easeInOutSine"},
+            "1.15": {"vector": [0, 0, -150], "easing": "easeInOutSine"},
+            "1.6": {"vector": [0, 0, 0], "easing": "easeInOutCubic"}
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.3": {"vector": [0, 0, -10], "easing": "easeOutQuad"},
+            "1.2": {"vector": [0, 0, -10]},
+            "1.6": {"vector": [0, 0, 0], "easing": "easeInOutQuad"}
+          }
+        },
+        "bulb": {
+          "scale": {
+            "0.0": [1, 1, 1],
+            "0.35": {"vector": [1.6, 1.6, 1.6], "easing": "easeOutElastic"},
+            "1.2": {"vector": [1.6, 1.6, 1.6]},
+            "1.6": {"vector": [1, 1, 1], "easing": "easeInBack"}
+          }
+        }
+      },
+      "sound_effects": {
+        "0.3": {"effect": "minecraft:block.amethyst_block.chime"}
+      },
+      "particle_effects": {
+        "0.35": {"effect": "minecraft:heart", "locator": "antenna_tip"},
+        "0.75": {"effect": "minecraft:heart", "locator": "antenna_tip"},
+        "1.15": {"effect": "minecraft:heart", "locator": "antenna_tip"}
+      },
+      "timeline": {
+        "0.55": "sparks 6"
+      }
+    }
+  }
+}

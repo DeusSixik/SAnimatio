@@ -45,14 +45,15 @@ public final class AnimatioStreamCodecs {
 
     private static void writeTransition(RegistryFriendlyByteBuf buf, TransitionConfig c) {
         buf.writeFloat(c.duration());
-        buf.writeByte(c.easing().ordinal());
+        buf.writeByte(c.easing().ordinal() | (c.hold() ? 0x80 : 0));
     }
 
     private static TransitionConfig readTransition(RegistryFriendlyByteBuf buf) {
         float duration = buf.readFloat();
-        int easing = buf.readByte();
+        int flags = buf.readUnsignedByte();
+        int easing = flags & 0x7F;
         Easing[] values = Easing.values();
-        return new TransitionConfig(duration, values[Math.floorMod(easing, values.length)]);
+        return new TransitionConfig(duration, values[Math.floorMod(easing, values.length)], (flags & 0x80) != 0);
     }
 
     private static void writeOptionalTransition(RegistryFriendlyByteBuf buf, @Nullable TransitionConfig c) {
